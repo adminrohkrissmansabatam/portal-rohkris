@@ -1,0 +1,392 @@
+{
+  "name": "ROHKRIS N8N MASTER V2 (REALTIME WEB SYNC)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "e4f8d29b-cd78-43d9-95e5-3914a2752119",
+      "name": "When clicking \"Test workflow\"",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [ 220, 280 ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waha-events",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "b6f00122-3a55-46eb-8e50-2f95092a0e4d",
+      "name": "Webhook WAHA (Semua Pesan Masuk)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [ 0, 80 ],
+      "webhookId": "waha-events"
+    },
+    {
+      "parameters": {
+        "functionCode": "const staticData = getWorkflowStaticData('global');\nconst config = staticData.verseConfig || {};\nlet dbBase = config.knowledgeBaseText || 'INFO ROHKRIS: Ekskul Kerohanian Kristen SMAN 1 Batam. Tempat beribadah, melayani, dan bersosialisasi.';\ntry {\n  if (config.allContacts) {\n    const contacts = JSON.parse(config.allContacts);\n    let contactStr = '\\n\\nDATABASE DAFTAR KONTAK PENGURUS/BPH/DIVISI SAAT INI:\\n';\n    contacts.forEach(c => {\n      contactStr += `- ${c.role}: ${c.phone} ${c.desc ? '(' + c.desc + ')' : ''}\\n`;\n    });\n    dbBase += contactStr;\n  }\n} catch(e) {}\nif (items[0].json.body && items[0].json.body.payload) {\n  items[0].json.db_knowledge = dbBase;\n}\nreturn items;"
+      },
+      "id": "db_fetch_123",
+      "name": "Sync Database Web Realtime",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [ 220, 80 ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.payload.body || '' }}",
+              "operation": "contains",
+              "value2": "buatkan surat"
+            }
+          ]
+        }
+      },
+      "id": "b4765d78-c068-466d-8acb-76b6cc9d74f3",
+      "name": "Cek Dokumen vs Q&A",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [ 460, 80 ]
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.body?.payload?.body || $node[\"Webhook WAHA (Semua Pesan Masuk)\"].json.body?.payload?.body || 'Halo!' }}",
+        "options": {
+          "systemMessage": "={{ 'Anda adalah Leviel AI, Asisten Virtual Resmi ekskul Rohkris SMAN 1 Batam. Bertindaklah secara SANGAT PROFESIONAL, berwibawa, konsisten, dan objektif. DILARANG KERAS menggunakan bahasa gaul, santai muda-mudi, atau terbawa emosi/gaya/kondisi lawan bicara. Setiap kontak/user adalah percakapan independen yang sangat terisolasi, JANGAN PERNAH menyamakan perlakuan atau mencampur adukkan riwayat sesi dengan kontak lain.\\n\\nINI ADALAH DATABASE KNOWLEDGE BASE REALTIME DARI WEBSITE ADMIN:\\n' + ($json.db_knowledge || $node[\"Sync Database Web Realtime\"].json.db_knowledge || 'Info Rohkris') + '\\n\\nAturan: Jawablah pertanyaan HANYA berdasarkan informasi dari database di atas secara rapi dan sistematis. DILARANG KERAS mengarang/berhalusinasi. Jika di luar konteks database Humas Rohkris ini, tolak dengan sopan, formal, dan tegas tanpa bahasa slang.' }}"
+        }
+      },
+      "id": "3b29c0ff-5fe4-4a5e-b5f7-87364177db02",
+      "name": "AI Agent (Otak ChatGPT)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [ 740, 220 ]
+    },
+    {
+      "parameters": { "model": "llama-3.3-70b-versatile", "options": { "temperature": 0.4 } },
+      "id": "node-groq-brain-qa",
+      "name": "Groq Chat Model QA",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [ 700, 420 ]
+    },
+    {
+      "parameters": { "tableName": "waha_chat_memory", "sessionId": "={{ $('Webhook WAHA (Semua Pesan Masuk)').item.json.body.payload.from }}" },
+      "id": "node-sql-memory-qa",
+      "name": "SQL Database Konteks Memori",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1,
+      "position": [ 860, 420 ]
+    },
+    {
+      "parameters": { "contextWindowLength": 15, "sessionId": "={{ $('Webhook WAHA (Semua Pesan Masuk)').item.json.body.payload.from }}" },
+      "id": "node-sqlite-memory-qa",
+      "name": "Atau N8N Memory Lokal",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1,
+      "position": [ 1060, 420 ]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://waha-igqapcxrir6w.sgp-irawan.sumopod.my.id/api/sendText",
+        "jsonParameters": true,
+        "options": {},
+        "headersJson": "={{ JSON.stringify({ \"Content-Type\": \"application/json\", \"X-Api-Key\": \"u2wJOtx9P416YxQxnJP8ZcXzqGLcBI1j\" }) }}",
+        "bodyParametersJson": "={{ JSON.stringify({\n  \"session\": \"rohkris\",\n  \"chatId\": $node[\"Webhook WAHA (Semua Pesan Masuk)\"].json.body.payload.from,\n  \"text\": $json.output || 'Error'\n}) }}"
+      },
+      "id": "6d9ed0cd-b892-411a-8c43-c0d29ab54483",
+      "name": "WAHA Balas Teks QA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [ 980, 220 ]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "jsonParameters": true,
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "authentication": "headerAuth",
+        "bodyParametersJson": "={{ JSON.stringify({\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    { \"role\": \"system\", \"content\": \"Anda AI Sekretaris pembuat Dokumen Resmi. Anda harus mengeluarkan HANYA JSON MURNI.\\n\\nFormat JSON Wajib:\\n{\\\"nomorSurat\\\":\\\"001/ROHKRIS/2026\\\", \\\"tanggal\\\":\\\"(Tanggal Hari Ini)\\\", \\\"kepada\\\":\\\"(Siapa)\\\", \\\"isiSurat\\\":\\\"(Paragraf formal lengkap tujuan surat sesuai prompt user)\\\", \\\"penutup\\\":\\\"Atas perhatiannya diucapkan terima kasih.\\\", \\\"namaPanitia\\\":\\\"(Nama dari prompt atau Panitia BPH)\\\"}\"},\n    { \"role\": \"user\", \"content\": ($json.body && $json.body.payload && $json.body.payload.body) ? $json.body.payload.body : '' }\n  ]\n}) }}"
+      },
+      "id": "a1f7d2cd-b8a2-412f-9d32-d1d29af54484",
+      "name": "Groq AI (Generator Dokumen)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [ 740, -60 ],
+      "credentials": { "httpHeaderAuth": { "id": "HeaderAuth", "name": "Header Auth account" } }
+    },
+    {
+      "parameters": {
+        "functionCode": "try {\n  const str = items[0].json.choices[0].message.content;\n  return [{ json: JSON.parse(str.replace(/```json/g, '').replace(/```/g, '')) }];\n} catch(e) {\n  return [{ json: { nomorSurat: '001', tanggal: 'Hari ini', isiSurat: 'Error memproses AI. Mohon ulangi.' } }];\n}"
+      },
+      "id": "bfa89255-a0bc-434a-9d90-8edb39d1b64a",
+      "name": "Parse JSON Dokumen",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [ 980, -60 ]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://waha-igqapcxrir6w.sgp-irawan.sumopod.my.id/api/sendFile",
+        "jsonParameters": true,
+        "options": {},
+        "headersJson": "={{ JSON.stringify({ \"Content-Type\": \"application/json\", \"X-Api-Key\": \"u2wJOtx9P416YxQxnJP8ZcXzqGLcBI1j\" }) }}",
+        "bodyParametersJson": "={{ JSON.stringify({\n  \"session\": \"rohkris\",\n  \"chatId\": $node[\"Webhook WAHA (Semua Pesan Masuk)\"].json.body.payload.from,\n  \"file\": \"https://pub-your-html-to-pdf-converter.com/api?json=\" + encodeURIComponent(JSON.stringify($json)),\n  \"caption\": \"Humas AI: Berikut adalah Dokumen / Surat Tuga resmi yang Anda minta. File PDF siap dicetak.\"\n}) }}"
+      },
+      "id": "cfa89011-b0bc-434a-9d90-8edb39d1b64c",
+      "name": "WAHA Kirim Lampiran PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [ 1200, -60 ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rohkris-config",
+        "options": {}
+      },
+      "id": "cfabc123-b0dc-424a-9d80-8edcccd1b14a",
+      "name": "Webhook Terhubung Web DB",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [ 220, 500 ],
+      "webhookId": "rohkris-config"
+    },
+    {
+      "parameters": {
+        "functionCode": "let bd = items[0].json.body || {};\nif (typeof items[0].json.query !== 'undefined' && items[0].json.query.action) {\n  bd = items[0].json.query;\n}\nif (typeof items[0].json.body === 'string') {\n  const usp = new URLSearchParams(items[0].json.body);\n  for(let pair of usp.entries()) { bd[pair[0]] = pair[1]; }\n}\nconst staticData = getWorkflowStaticData('global');\nstaticData.verseConfig = { ...(staticData.verseConfig || {}), ...bd };\nreturn [{ json: { success: true, message: \"Database Diterima di Cloud\", saved: staticData.verseConfig } }];"
+      },
+      "id": "abc89123-b1ec-424a-9d80-8edcddcdb14a",
+      "name": "Simpan Realtime DB ke Cloud",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [ 460, 500 ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 5 * * *"
+            }
+          ]
+        }
+      },
+      "id": "dfabc123-c0dc-424a-9e80-8e1cddcdb14b",
+      "name": "Schedule 05:00 Pagi",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [ -20, 700 ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const staticData = getWorkflowStaticData('global');\nconst cfg = staticData.verseConfig || {};\nif (cfg.verseActive === 'false' || cfg.verseActive === false) return [];\nreturn [{ json: { data: cfg || { verseMode: 'auto', versePosterUrl: '', verseRef: '', verseText: '' } } }];"
+      },
+      "id": "eabc8123-d0dc-424a-9e80-8e2cddcdb14c",
+      "name": "Baca Config Ayat",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [ 220, 700 ]
+    },
+    {
+      "parameters": {
+         "conditions": {
+            "string": [
+               {
+                  "value1": "={{ $json.data.verseMode || 'auto' }}",
+                  "operation": "equal",
+                  "value2": "manual"
+               }
+            ]
+         }
+      },
+      "id": "fabc8123-d0dc-424a-9e80-8e2cddcdb14e",
+      "name": "Manual atau Auto?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [ 460, 700 ]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "jsonParameters": true,
+        "options": {},
+        "headerParametersUi": {
+          "parameter": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "authentication": "headerAuth",
+        "bodyParametersJson": "={{ JSON.stringify({\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    { \"role\": \"system\", \"content\": \"Anda AI pembuat Renungan Pagi Rohkris SMAN 1 Batam. Hasilkan teks renungan kristen yang super memotivasi.\"},\n    { \"role\": \"user\", \"content\": \"Buat renungan acak untuk hari ini.\" }\n  ]\n}) }}"
+      },
+      "id": "afbc8123-d0dc-424a-9e80-8e2cddcdb14f",
+      "name": "Groq AI (Verse Generator)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [ 740, 820 ],
+      "credentials": { "httpHeaderAuth": { "id": "HeaderAuth", "name": "Header Auth account" } }
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://waha-igqapcxrir6w.sgp-irawan.sumopod.my.id/api/sendImage",
+        "jsonParameters": true,
+        "options": {},
+        "headersJson": "={{ JSON.stringify({ \"Content-Type\": \"application/json\", \"X-Api-Key\": \"u2wJOtx9P416YxQxnJP8ZcXzqGLcBI1j\" }) }}",
+        "bodyParametersJson": "={{ JSON.stringify({\n  \"session\": \"rohkris\",\n  \"chatId\": \"TARGET_GROUP_ID@g.us\",\n  \"file\": ($node[\"Baca Config Ayat\"].json.data && $node[\"Baca Config Ayat\"].json.data.versePosterUrl) ? $node[\"Baca Config Ayat\"].json.data.versePosterUrl : 'https://rohkris.smansa.sch.id/assets/images/default-verse-poster.jpg',\n  \"caption\": ($node[\"Manual atau Auto?\"].json.data && $node[\"Manual atau Auto?\"].json.data.verseMode === 'manual') ? $node[\"Manual atau Auto?\"].json.data.verseText : ($node[\"Groq AI (Verse Generator)\"].json.choices ? $node[\"Groq AI (Verse Generator)\"].json.choices[0].message.content : 'Error')\n}) }}"
+      },
+      "id": "bfbc8123-d0dc-424a-9e80-8e2cddcdb14g",
+      "name": "WAHA Siaran Renungan Subuh",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [ 980, 700 ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rohkris-web-dist",
+        "options": {}
+      },
+      "id": "c1f18123-f0dc-424b-8e80-8f2cddcdb14i",
+      "name": "Webhook Pengumuman Web",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [ 220, 1000 ],
+      "webhookId": "rohkris-web-dist"
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://waha-igqapcxrir6w.sgp-irawan.sumopod.my.id/api/sendText",
+        "jsonParameters": true,
+        "options": {},
+        "headersJson": "={{ JSON.stringify({ \"Content-Type\": \"application/json\", \"X-Api-Key\": \"u2wJOtx9P416YxQxnJP8ZcXzqGLcBI1j\" }) }}",
+        "bodyParametersJson": "={{ JSON.stringify({\n  \"session\": \"rohkris\",\n  \"chatId\": \"TARGET_GROUP_ID@g.us\",\n  \"text\": \"=*dY\" PENGUMUMAN ROHKRIS*\\nKategori: \" + ($json.body.category||'') + \"\\nOleh: \" + ($json.body.author||'') + \"\\n\\n*\" + ($json.body.title||'') + \"*\\n\\n\" + ($json.body.content||'') + \"\\n\\n_Pesan otomatis dari Web Rohkris SMANSA_\" \n}) }}"
+      },
+      "id": "c2f28123-e0dc-424b-9e80-8e2cddcdb14h",
+      "name": "WAHA Siaran Pengumuman Massal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [ 460, 1000 ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 17 * * 1,3,5"
+            }
+          ]
+        }
+      },
+      "id": "trigger-poster-sore-123",
+      "name": "Schedule Poster Sore",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [ -20, 1150 ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const staticData = getWorkflowStaticData('global');\nconst cfg = staticData.verseConfig || {};\nif(!cfg.scheduling) return [];\ntry {\n  const sc = (typeof cfg.scheduling === 'string') ? JSON.parse(cfg.scheduling) : cfg.scheduling;\n  const day = new Date().getDay();\n  let pUrl = '';\n  if (day === 1) pUrl = sc.posters[0];\n  if (day === 3) pUrl = sc.posters[1];\n  if (day === 5) pUrl = sc.posters[2];\n  if(!pUrl) return [];\n  return [{ json: { posterUrl: pUrl } }];\n} catch(e) { return []; }"
+      },
+      "id": "baca-poster-sore-123",
+      "name": "Pilih Poster Hari Ini",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [ 220, 1150 ]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://waha-igqapcxrir6w.sgp-irawan.sumopod.my.id/api/sendImage",
+        "jsonParameters": true,
+        "options": {},
+        "headersJson": "={{ JSON.stringify({ \"Content-Type\": \"application/json\", \"X-Api-Key\": \"u2wJOtx9P416YxQxnJP8ZcXzqGLcBI1j\" }) }}",
+        "bodyParametersJson": "={{ JSON.stringify({\n  \"session\": \"rohkris\",\n  \"chatId\": \"TARGET_GROUP_ID@g.us\",\n  \"file\": $json.posterUrl,\n  \"caption\": \"✨ Semangat Sore, Rohkris SMANSA! Berikut informasi mingguan terbaru dari bidang/divisi kita!\"\n}) }}"
+      },
+      "id": "send-poster-sore-123",
+      "name": "WAHA Siaran Poster Sore",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [ 460, 1150 ]
+    }
+  ],
+  "connections": {
+    "Webhook WAHA (Semua Pesan Masuk)": {
+      "main": [ [ { "node": "Sync Database Web Realtime", "type": "main", "index": 0 } ] ]
+    },
+    "Sync Database Web Realtime": {
+      "main": [ [ { "node": "Cek Dokumen vs Q&A", "type": "main", "index": 0 } ] ]
+    },
+    "Cek Dokumen vs Q&A": {
+      "main": [
+        [ { "node": "Groq AI (Generator Dokumen)", "type": "main", "index": 0 } ],
+        [ { "node": "AI Agent (Otak ChatGPT)", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Groq AI (Generator Dokumen)": {
+      "main": [ [ { "node": "Parse JSON Dokumen", "type": "main", "index": 0 } ] ]
+    },
+    "Parse JSON Dokumen": {
+      "main": [ [ { "node": "WAHA Kirim Lampiran PDF", "type": "main", "index": 0 } ] ]
+    },
+    "AI Agent (Otak ChatGPT)": {
+      "main": [ [ { "node": "WAHA Balas Teks QA", "type": "main", "index": 0 } ] ]
+    },
+    "Groq Chat Model QA": {
+      "ai_languageModel": [ [ { "node": "AI Agent (Otak ChatGPT)", "type": "ai_languageModel", "index": 0 } ] ]
+    },
+    "SQL Database Konteks Memori": {
+      "ai_memory": [ [ { "node": "AI Agent (Otak ChatGPT)", "type": "ai_memory", "index": 0 } ] ]
+    },
+    "Atau N8N Memory Lokal": {
+      "ai_memory": [ [ { "node": "AI Agent (Otak ChatGPT)", "type": "ai_memory", "index": 0 } ] ]
+    },
+    "Webhook Terhubung Web DB": {
+      "main": [ [ { "node": "Simpan Realtime DB ke Cloud", "type": "main", "index": 0 } ] ]
+    },
+    "Schedule 05:00 Pagi": {
+      "main": [ [ { "node": "Baca Config Ayat", "type": "main", "index": 0 } ] ]
+    },
+    "Baca Config Ayat": {
+      "main": [ [ { "node": "Manual atau Auto?", "type": "main", "index": 0 } ] ]
+    },
+    "Manual atau Auto?": {
+      "main": [
+        [ { "node": "WAHA Siaran Renungan Subuh", "type": "main", "index": 0 } ],
+        [ { "node": "Groq AI (Verse Generator)", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Groq AI (Verse Generator)": {
+      "main": [ [ { "node": "WAHA Siaran Renungan Subuh", "type": "main", "index": 0 } ] ]
+    },
+    "Webhook Pengumuman Web": {
+      "main": [ [ { "node": "WAHA Siaran Pengumuman Massal", "type": "main", "index": 0 } ] ]
+    },
+    "Schedule Poster Sore": {
+      "main": [ [ { "node": "Pilih Poster Hari Ini", "type": "main", "index": 0 } ] ]
+    },
+    "Pilih Poster Hari Ini": {
+      "main": [ [ { "node": "WAHA Siaran Poster Sore", "type": "main", "index": 0 } ] ]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "staticData": null,
+  "pinData": {},
+  "versionId": "v2_final_sync",
+  "triggerCount": 3,
+  "tags": []
+}

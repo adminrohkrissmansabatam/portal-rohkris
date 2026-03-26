@@ -1,0 +1,130 @@
+{
+  "name": "Renungan Jam 05.00 Pagi",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 5 * * *"
+            }
+          ]
+        }
+      },
+      "name": "Cron (05:00 AM WIB)",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_GROQ_API_KEY_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama3-70b-8192\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Kamu adalah pembimbing spiritual untuk siswa Rohkris SMAN 1 Batam. Berikan 1 ayat Alkitab (TB) dan renungan singkat (3 kalimat). Format wajib: Baris 1: 'Shalom, Selamat pagi 🌄☀️'. Baris 2: [Referensi Ayat]. Baris 3: Kosong. Baris 4: '> \\\"[Isi Ayat]\\\". Baris 5: Kosong. Baris 6: [Isi Renungan]. Baris 7: Kosong. Baris 8: 'Selamat Beraktivitas, Tuhan Yesus memberkati 🔥✨'\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Buatkan renungan pagi ini secara acak agar meneguhkan hari siswa.\"\n    }\n  ],\n  \"temperature\": 0.8\n}",
+        "options": {}
+      },
+      "name": "Groq Llama 3 (AI Generator)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [350, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://YOUR_WAHA_URL:3000/api/sendText",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chatId\": \"TARGET_GROUP_ID_OR_NUMBER@g.us\",\n  \"text\": \"{{ $json.choices[0].message.content }}\",\n  \"session\": \"default\"\n}",
+        "options": {}
+      },
+      "name": "Kirim Teks (WAHA)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [600, 200]
+    },
+    {
+      "parameters": {
+        "url": "http://YOUR_WAHA_URL:3000/api/sendImage",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chatId\": \"TARGET_GROUP_ID_OR_NUMBER@g.us\",\n  \"file\": {\n    \"url\": \"https://images.unsplash.com/photo-1490730141103-6cac27aaab94?auto=format&fit=crop&q=80&w=1000\" \n  },\n  \"caption\": \"Tuhan Yesus Memberkati Hari Ini!\",\n  \"session\": \"default\"\n}",
+        "options": {}
+      },
+      "name": "Kirim Poster (WAHA)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [850, 200]
+    }
+  ],
+  "connections": {
+    "Cron (05:00 AM WIB)": {
+      "main": [
+        [
+          {
+            "node": "Groq Llama 3 (AI Generator)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Llama 3 (AI Generator)": {
+      "main": [
+        [
+          {
+            "node": "Kirim Teks (WAHA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kirim Teks (WAHA)": {
+      "main": [
+        [
+          {
+            "node": "Kirim Poster (WAHA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}

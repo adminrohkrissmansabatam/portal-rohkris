@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Portal resmi Kerohanian Kristen SMA Negeri 1 Batam - Leviel 2025/2026. Sistem manajemen digital untuk pengurus dan anggota Rohkris SMANSA Batam.">
+    <title>Rohkris SMANSA Batam | Portal Leviel 25/26</title>
+
+    <!-- Google Fonts: Inter + Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+
+    <!-- Cropper.js -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui'],
+                        heading: ['Outfit', 'ui-sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#FFF1F1',
+                            100: '#FFE0E0',
+                            200: '#FFC5C5',
+                            300: '#FF9999',
+                            400: '#FF5C5C',
+                            500: '#C41E3A',
+                            base: '#8B0000',
+                            700: '#6B0000',
+                            800: '#500000',
+                            900: '#3B0000',
+                        },
+                        gold: {
+                            300: '#F9E4A0',
+                            400: '#EDD06B',
+                            500: '#D4AF37',
+                            600: '#B8941C',
+                        },
+                        surface: {
+                            50: '#FAFAFA',
+                            100: '#F5F5F5',
+                            200: '#E5E5E5',
+                            800: '#1A1A1A',
+                            850: '#141414',
+                            900: '#0F0F0F',
+                            950: '#080808',
+                        }
+                    },
+                    boxShadow: {
+                        'glow-red': '0 0 30px rgba(139,0,0,0.5)',
+                        'glow-gold': '0 0 20px rgba(212,175,55,0.4)',
+                        'card': '0 4px 24px rgba(0,0,0,0.06)',
+                        'card-hover': '0 12px 40px rgba(0,0,0,0.12)',
+                        'dark-card': '0 4px 24px rgba(0,0,0,0.4)',
+                    },
+                    animation: {
+                        'blob': 'blob 8s infinite ease-in-out',
+                        'float': 'float 4s ease-in-out infinite',
+                        'shimmer': 'shimmer 2s infinite',
+                        'fade-in': 'fadeIn 0.4s ease-out',
+                        'slide-up': 'slideUp 0.5s ease-out',
+                        'fade-in-up': 'fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both',
+                    },
+                    keyframes: {
+                        blob: {
+                            '0%, 100%': { transform: 'translate(0,0) scale(1)' },
+                            '33%': { transform: 'translate(30px,-50px) scale(1.1)' },
+                            '66%': { transform: 'translate(-20px,20px) scale(0.9)' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-1000px 0' },
+                            '100%': { backgroundPosition: '1000px 0' },
+                        },
+                        fadeIn: {
+                            from: { opacity: '0' },
+                            to: { opacity: '1' },
+                        },
+                        slideUp: {
+                            from: { opacity: '0', transform: 'translateY(20px)' },
+                            to: { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        fadeInUp: {
+                            from: { opacity: '0', transform: 'translateY(15px)' },
+                            to: { opacity: '1', transform: 'translateY(0)' },
+                        },
+                    },
+                }
+            }
+        }
+    </script>
+
+    <!-- Global Avatar Fallback Handler (Anti-Broken Image) -->
+    <script>
+        window.AVATAR_FALLBACK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iIzljYTNhZiI+PHJlY3Qgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiBmaWxsPSIjZjNmNGY2Ii8+PHBhdGggZD0iTTEyIDEyYzIuMjEgMCA0LTEuNzkgNC00cy0xLjc5LTQtNC00LTQgMS43OS00IDQgMS43OSA0IDQgNHptMCAyYy0yLjY3IDAtOCAxLjM0LTggNHYyaDE2di0yYzAtMi42Ni01LjMzLTQtOC00eiIvPjwvc3ZnPg==';
+        document.addEventListener('error', function(e) {
+            if (e.target.tagName === 'IMG' && !e.target.dataset.fallbackApplied) {
+                e.target.dataset.fallbackApplied = 'true';
+                e.target.src = window.AVATAR_FALLBACK;
+            }
+        }, true);
+    </script>
+
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+
+<body
+    class="font-sans bg-surface-50 text-gray-900 antialiased selection:bg-brand-base selection:text-white overflow-x-hidden min-h-screen flex flex-col">
+
+    <!-- SPA Root -->
+    <div id="app">
+        <!-- Initial Loading Screen -->
+        <div id="initial-loader" class="fixed inset-0 bg-surface-900 flex flex-col items-center justify-center z-50">
+            <div class="relative mb-8">
+                <div class="w-32 h-32 flex items-center justify-center animate-float">
+                    <img src="assets/images/logo-leviel.png" alt="Leviel"
+                        class="w-full h-full object-contain drop-shadow-[0_0_30px_rgba(212,175,55,0.4)]">
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <div class="w-2.5 h-2.5 rounded-full bg-gold-400 animate-bounce" style="animation-delay:0ms"></div>
+                <div class="w-2.5 h-2.5 rounded-full bg-gold-400 animate-bounce" style="animation-delay:150ms"></div>
+                <div class="w-2.5 h-2.5 rounded-full bg-gold-400 animate-bounce" style="animation-delay:300ms"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FAILSAFE: Remove loader after 4s no matter what (catches all JS module errors) -->
+    <script>
+        (function() {
+            var MAX_WAIT = 10000;
+            setTimeout(function() {
+                var loader = document.getElementById('initial-loader');
+                if (loader) {
+                    console.warn('[Failsafe] Forcing loader removal after timeout');
+                    loader.style.transition = 'opacity 0.3s';
+                    loader.style.opacity = '0';
+                    setTimeout(function() {
+                        try { loader.parentNode.removeChild(loader); } catch(e) {}
+                        // If app div is still empty, force a hash change to trigger router
+                        var app = document.getElementById('app');
+                        if (app && app.innerHTML.trim() === '') {
+                            console.warn('[Failsafe] App div empty — forcing hash reload');
+                            var h = window.location.hash || '';
+                            window.location.hash = '#_force';
+                            setTimeout(function() {
+                                window.location.hash = h || '';
+                            }, 50);
+                        }
+                    }, 300);
+                }
+            }, MAX_WAIT);
+        })();
+    </script>
+
+
+    <div id="ai-chat-widget" class="fixed bottom-6 right-6 z-50">
+        <!-- Chat Button -->
+        <button id="ai-chat-btn"
+            class="w-14 h-14 rounded-full gradient-brand shadow-glow-red flex items-center justify-center text-white hover:scale-110 transition-transform">
+            <i class="ph-bold ph-chats-circle text-2xl"></i>
+        </button>
+
+        <!-- Chat Panel (Hidden by default) -->
+        <div id="ai-chat-panel"
+            class="hidden absolute bottom-20 right-0 w-80 sm:w-96 bg-white rounded-2xl shadow-dark-card border border-gray-100 flex flex-col overflow-hidden origin-bottom-right transition-all">
+            <!-- Header -->
+            <div class="gradient-brand p-4 flex items-center justify-between text-white">
+                <div class="flex items-center gap-2">
+                    <i class="ph-fill ph-robot text-xl"></i>
+                    <div>
+                        <div class="font-bold text-sm">Leviel AI Assistant</div>
+                        <div class="text-[10px] text-gold-300">Tanya seputar Rohkris...</div>
+                    </div>
+                </div>
+                <button id="ai-chat-close" class="text-white/80 hover:text-white transition-colors">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+            <!-- Messages Area -->
+            <div id="ai-chat-messages"
+                class="h-64 sm:h-80 p-4 overflow-y-auto bg-surface-50 flex flex-col gap-3 text-sm">
+                <!-- Greeting -->
+                <div class="flex gap-2 max-w-[85%]">
+                    <div
+                        class="w-6 h-6 rounded-full gradient-brand flex-shrink-0 flex items-center justify-center mt-1">
+                        <i class="ph-bold ph-robot text-white text-[10px]"></i>
+                    </div>
+                    <div
+                        class="bg-white border border-gray-200 p-2.5 rounded-2xl rounded-tl-sm text-gray-700 shadow-sm leading-relaxed">
+                        Shalom! Saya Leviel AI. Ada yang bisa saya bantu tentang Rohkris SMANSA hari ini?
+                    </div>
+                </div>
+            </div>
+            <!-- Loading Indicator -->
+            <div id="ai-chat-typing" class="hidden px-4 pb-2 bg-surface-50">
+                <div class="flex gap-1 items-center px-3 py-1.5 bg-gray-200 rounded-full w-fit">
+                    <div class="w-1.5 h-1.5 rounded-full bg-gray-500 animate-bounce" style="animation-delay: 0ms"></div>
+                    <div class="w-1.5 h-1.5 rounded-full bg-gray-500 animate-bounce" style="animation-delay: 150ms">
+                    </div>
+                    <div class="w-1.5 h-1.5 rounded-full bg-gray-500 animate-bounce" style="animation-delay: 300ms">
+                    </div>
+                </div>
+            </div>
+            <!-- Input Area -->
+            <form id="ai-chat-form" class="p-3 bg-white border-t border-gray-100 flex items-center gap-2">
+                <input type="text" id="ai-chat-input"
+                    class="flex-1 bg-surface-100 border-none rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-brand-500 placeholder-gray-500"
+                    placeholder="Ketik pesan..." autocomplete="off">
+                <button type="submit"
+                    class="w-9 h-9 rounded-xl gradient-brand flex items-center justify-center text-white hover:shadow-glow-red transition-all flex-shrink-0 disabled:opacity-50">
+                    <i class="ph-bold ph-paper-plane-right"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- html2pdf.js for generating PDFs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"
+        integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- Cropper.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+
+    <!-- jsQR - QR Code Scanner Library -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+    <!-- App Entry -->
+    <script type="module" src="assets/js/index.js"></script>
+</body>
+
+</html>

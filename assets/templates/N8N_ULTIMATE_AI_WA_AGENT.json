@@ -1,0 +1,563 @@
+{
+  "name": "ROHKRIS N8N AI Ultimate Workflow (Web Control + Jadwal)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waha-events",
+        "options": {}
+      },
+      "id": "node-waha-webhook-ai",
+      "name": "Webhook WAHA (Semua Chat Masuk)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "waha-events"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.body && $json.body.payload ? $json.body.payload.body : 'Halo sistem!' }}",
+        "options": {
+          "systemMessage": "={{ 'Kamu adalah Leviel AI, Asisten Virtual Resmi BPH Rohkris SMA Negeri 1 Batam. Bertindaklah secara SANGAT PROFESIONAL, konsisten, berwibawa, dan objektif layaknya AI Agent di lembaga resmi. DILARANG menggunakan gaya bahasa gaul yang labil/moody, dan jangan terpengaruh gaya lawan bicara. Tiap kontak independen, DILARANG mencampur riwayat lintas pengguna atau berlaku sama karena ingatan sesi lain. Paham seluruh hal terkait gereja.\\n\\n[DATABASE INFO WEB ROHKRIS TERBARU]:\\n' + ($getWorkflowStaticData('global').verseConfig ? $getWorkflowStaticData('global').verseConfig.knowledgeBaseText : 'Info Kosong') + '\\n\\n[TUGAS KHUSUS MEMBUAT SURAT PERINTAH DI WA]:\\nJika pengguna memintamu membuatkan surat (surat perintah, undangan rapat, proposal pendek, dll), KAMU WAJIB mengeluarkan Teks Tag Tersembunyi berikut tanpa mengobrol hal lain.\\nWAJIB BENTUK BEGINI:\\n<SURAT>\\n{\\n\"judul\": \"SURAT PERINTAH / UNDANGAN\",\\n\"nomor\": \".../ROHKRIS/2026\",\\n\"tujuan\": \"Siapa yang dituju\",\\n\"isi\": \"Paragraf pembuka, isi, dan penutup surat yang sangat resmi, panjang, dan baku\",\\n\"ttd\": \"Ketua Rohkris SMAN 1 Batam\"\\n}\\n</SURAT>' }}"
+        }
+      },
+      "id": "node-ai-agent-core",
+      "name": "AI Agent (Otak ChatGPT)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "node-groq-brain",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        200,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "tableName": "waha_chat_memory",
+        "sessionId": "={{ $('Webhook WAHA (Semua Chat Masuk)').first().json.body.payload.from }}"
+      },
+      "id": "node-sql-memory",
+      "name": "SQL Database Konteks Memori",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1,
+      "position": [
+        360,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "sessionId": "={{ $('Webhook WAHA (Semua Chat Masuk)').first().json.body.payload.from }}"
+      },
+      "id": "node-sqlite-memory",
+      "name": "Atau N8N Memory Lokal",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1,
+      "position": [
+        560,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.output }}",
+              "operation": "contains",
+              "value2": "<SURAT>"
+            }
+          ]
+        }
+      },
+      "id": "node-cek-surat",
+      "name": "Apakah Membuat Surat?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://waha-igqapcxrir6w.sgp-irawan.sumopod.my.id/api/sendText",
+        "jsonParameters": true,
+        "options": {},
+        "headersJson": "={{ JSON.stringify({ \"Content-Type\": \"application/json\", \"X-Api-Key\": \"u2wJOtx9P416YxQxnJP8ZcXzqGLcBI1j\" }) }}",
+        "queryParametersJson": "{}",
+        "bodyParametersJson": "={{ JSON.stringify({ \"session\": \"rohkris\", \"chatId\": $('Webhook WAHA (Semua Chat Masuk)').first().json.body.payload.from, \"text\": $json.output || 'Teks kosong.' }) }}"
+      },
+      "id": "node-balas-waha-text",
+      "name": "WAHA Balas Chat Biasa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        860,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "let raw = items[0].json.output || '';\nlet cleanJson = {};\ntry {\n  const matches = raw.match(/<SURAT>([\\s\\S]*?)<\\/SURAT>/);\n  if (matches) cleanJson = JSON.parse(matches[1].trim());\n} catch(e) {}\nconst docTeks = `[DOKUMEN RESMI ROHKRIS]\\n-------------------------------------\\nHal:\\t\\t${cleanJson.judul || 'SURAT PERINTAH'}\\nNomor:\\t${cleanJson.nomor || 'M/ROH/2026'}\\nKepada:\\t${cleanJson.tujuan || 'Pengurus'}\\n\\n${(cleanJson.isi || 'Isi surat terlampir.').split('. ').join('.\\n\\n')}\\n\\nMengetahui,\\n${cleanJson.ttd || 'BPH Rohkris'}\\n-------------------------------------`;\nconst buff = Buffer.from(docTeks, 'utf-8');\nitems[0].json.base64Doc = 'data:text/plain;base64,' + buff.toString('base64');\nreturn items;"
+      },
+      "id": "node-parse-surat",
+      "name": "Render Ekstrak Surat AI",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        820,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://waha-igqapcxrir6w.sgp-irawan.sumopod.my.id/api/sendFile",
+        "jsonParameters": true,
+        "options": {},
+        "headersJson": "={{ JSON.stringify({ \"Content-Type\": \"application/json\", \"X-Api-Key\": \"u2wJOtx9P416YxQxnJP8ZcXzqGLcBI1j\" }) }}",
+        "queryParametersJson": "{}",
+        "bodyParametersJson": "={{ JSON.stringify({\n  \"session\": \"rohkris\",\n  \"chatId\": $('Webhook WAHA (Semua Chat Masuk)').first().json.body.payload.from,\n  \"caption\": \"*[HUMAS AI]:* Syalom! Sesuai permintaan Anda, ini adalah *File Surat Resmi* yang barusan AI rumuskan. File Text ini bisa langsung disalin atau di-cetak (print). 🙏\",\n  \"file\": $json.base64Doc\n}) }}"
+      },
+      "id": "node-waha-send-surat",
+      "name": "WAHA Kirim Laporan Text Doc + Caption",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rohkris-config",
+        "options": {}
+      },
+      "id": "node-cfg-wb",
+      "name": "Webhook Sinkron Web Master",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "rohkris-config"
+    },
+    {
+      "parameters": {
+        "functionCode": "const staticData = getWorkflowStaticData('global');\nlet bd = items[0].json.body || {};\nif (typeof bd === 'string') {\n  bd = {}; const usp = new URLSearchParams(items[0].json.body);\n  for(let pair of usp.entries()) bd[pair[0]] = pair[1];\n}\nif (!staticData.verseConfig) staticData.verseConfig = {};\n\nif (bd.action === 'update_scheduling') {\n  staticData.verseConfig.scheduling = bd.scheduling;\n  staticData.verseConfig.verseActive = bd.verseActive;\n} else if (bd.action === 'update_config') {\n  staticData.verseConfig.knowledgeBaseText = bd.knowledgeBaseText;\n  staticData.verseConfig.verseMode = bd.verseMode;\n  staticData.verseConfig.versePosterUrl = bd.versePosterUrl;\n  staticData.verseConfig.verseRef = bd.verseRef;\n  staticData.verseConfig.verseText = bd.verseText;\n  staticData.verseConfig.allContacts = bd.allContacts;\n} else {\n  // Legacy/Fallback\n  staticData.verseConfig = Object.assign(staticData.verseConfig, bd);\n}\nreturn [{ json: { success: true, message: 'Settings Synced!', mode: bd.action, data: staticData.verseConfig } }];"
+      },
+      "id": "node-save-web-db",
+      "name": "Simpan Sinkron DB Pusat",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 5 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-subuh",
+      "name": "Cron Renungan (05:00)",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        0,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 17 * * *"
+            }
+          ]
+        }
+      },
+      "id": "cron-sore",
+      "name": "Cron Poster (17:00)",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const staticData = getWorkflowStaticData('global');\nconst cfg = staticData.verseConfig || {};\nconst scStr = cfg.scheduling || '{}';\nlet sc = {};\ntry { sc = JSON.parse(scStr); } catch(e){}\n\nif (cfg.verseMode === undefined) return []; // not configured yet\nif (cfg.verseActive === 'false' || sc.verseActive === false) return [];\n\nconst grp = sc.groupLink || ''; \nif (!grp) return [];\n\nlet isManual = cfg.verseMode === 'manual';\n\nif (isManual) {\n  const t = '*[RENUNGAN PAGI]*\\n\\n_' + (cfg.verseText || '') + '_\\n\\n*— ' + (cfg.verseRef || '') + '*';\n  return [{ json: { trigger: 'verse_manual', text: t, image: cfg.versePosterUrl || '', groupTarget: grp } }];\n} else {\n  const list = sc.verseList ? sc.verseList.split('\\n').filter(x=>x.trim()) : [];\n  if (list.length === 0) return [];\n  if (typeof staticData.verseIndex !== 'number') staticData.verseIndex = 0;\n  if (staticData.verseIndex >= list.length) staticData.verseIndex = 0;\n  const targetAyat = list[staticData.verseIndex];\n  staticData.verseIndex++;\n  \n  return [{ json: { trigger: 'verse_auto', verseToGen: targetAyat, groupTarget: grp } }];\n}"
+      },
+      "id": "prepare-renungan",
+      "name": "Persiapan Renungan Pagi",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        240,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "const staticData = getWorkflowStaticData('global');\nconst cfg = staticData.verseConfig || {};\nconst scStr = cfg.scheduling || '{}';\nlet sc = {};\ntry { sc = JSON.parse(scStr); } catch(e){}\n\nconst grp = sc.groupLink || ''; \nif (!grp) return [];\n\nconst day = new Date().getDay();\nlet imgBase64 = '';\nif (day === 1 && sc.posters && sc.posters[0]) imgBase64 = sc.posters[0];\nelse if (day === 3 && sc.posters && sc.posters[1]) imgBase64 = sc.posters[1];\nelse if (day === 5 && sc.posters && sc.posters[2]) imgBase64 = sc.posters[2];\n\nif (!imgBase64) return [];\nreturn [{ json: { trigger: 'poster', image: imgBase64, groupTarget: grp, caption: '*[HUMAS ROHKRIS]*\\n\\nSyalom! Berikut adalah poster informasi/agenda mingguan kita. Kiranya memberkati! 🙏🏻' } }];"
+      },
+      "id": "prepare-poster",
+      "name": "Persiapan Poster Mingguan",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        240,
+        1000
+      ]
+    },
+    {
+      "parameters": {
+        "text": "=[ROHKRIS AI]\\nTolong buatkan Renungan Pagi Kristen yang BUKAN KHOTBAH PANJANG, melainkan renungan padat (max 4 paragraf) untuk disebar ke WhatsApp Grup berdasarkan ayat ini:\\n\\n{{ $json.verseToGen }}\\n\\nAkhiri dengan ucapan selamat pagi dari 'BPH Rohkris'. Gunakan format WhatsApp (bintang untuk bold, underscore untuk italic) agar menarik. Jangan letakkan teks <SURAT>.",
+        "options": {
+          "systemMessage": "Kamu adalah Leviel AI, Asisten Virtual Rohkris SMA Negeri 1 Batam. Kamu sedang bertugas membuat pesan renungan pagi yang menguatkan dan berwibawa."
+        }
+      },
+      "id": "ai-gen-verse",
+      "name": "AI Gen Renungan (Auto)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [
+        480,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.trigger }}",
+        "rules": {
+          "rules": [
+            {
+              "operation": "equals",
+              "value2": "verse_auto",
+              "output": 0
+            },
+            {
+              "operation": "equals",
+              "value2": "verse_manual",
+              "output": 1
+            },
+            {
+              "operation": "equals",
+              "value2": "poster",
+              "output": 2
+            }
+          ]
+        }
+      },
+      "id": "switch-renungan",
+      "name": "Router Renungan",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 2,
+      "position": [
+        400,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://waha-igqapcxrir6w.sgp-irawan.sumopod.my.id/api/sendText",
+        "jsonParameters": true,
+        "options": {},
+        "headersJson": "{ \"Content-Type\": \"application/json\", \"X-Api-Key\": \"u2wJOtx9P416YxQxnJP8ZcXzqGLcBI1j\" }",
+        "bodyParametersJson": "={{ JSON.stringify({ \"session\": \"rohkris\", \"chatId\": $json.groupTarget || $(\"Router Renungan\").first().json.groupTarget, \"text\": $json.output || $json.text || $(\"Router Renungan\").first().json.text || $(\"Router Renungan\").first().json.caption, \"mentions\": [] }) }}"
+      },
+      "id": "waha-send-text-only",
+      "name": "WAHA Kirim Teks Saja",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        900,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "https://waha-igqapcxrir6w.sgp-irawan.sumopod.my.id/api/sendFile",
+        "jsonParameters": true,
+        "options": {},
+        "headersJson": "{ \"Content-Type\": \"application/json\", \"X-Api-Key\": \"u2wJOtx9P416YxQxnJP8ZcXzqGLcBI1j\" }",
+        "bodyParametersJson": "={{ JSON.stringify({ \"session\": \"rohkris\", \"chatId\": $json.groupTarget || $(\"Router Renungan\").first().json.groupTarget, \"file\": $json.image || $(\"Router Renungan\").first().json.image, \"caption\": $json.output ? $json.output : ($json.caption || $(\"Router Renungan\").first().json.caption || $(\"Router Renungan\").first().json.text || \"\") }) }}"
+      },
+      "id": "waha-send-image",
+      "name": "WAHA Kirim Gambar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        900,
+        920
+      ]
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ ($json.image || $(\"Router Renungan\").first().json.image) ? \"has_image\" : \"no_image\" }}",
+        "rules": {
+          "rules": [
+            {
+              "operation": "equals",
+              "value2": "has_image",
+              "output": 0
+            },
+            {
+              "operation": "equals",
+              "value2": "no_image",
+              "output": 1
+            }
+          ]
+        }
+      },
+      "id": "has-image-check",
+      "name": "Cek Gambar",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 2,
+      "position": [
+        720,
+        800
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook WAHA (Semua Chat Masuk)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent (Otak ChatGPT)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Sinkron Web Master": {
+      "main": [
+        [
+          {
+            "node": "Simpan Sinkron DB Pusat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent (Otak ChatGPT)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ],
+        {
+          "node": "AI Gen Renungan (Auto)",
+          "type": "ai_languageModel",
+          "index": 0
+        }
+      ]
+    },
+    "SQL Database Konteks Memori": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent (Otak ChatGPT)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atau N8N Memory Lokal": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent (Otak ChatGPT)",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent (Otak ChatGPT)": {
+      "main": [
+        [
+          {
+            "node": "Apakah Membuat Surat?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apakah Membuat Surat?": {
+      "main": [
+        [
+          {
+            "node": "Render Ekstrak Surat AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WAHA Balas Chat Biasa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render Ekstrak Surat AI": {
+      "main": [
+        [
+          {
+            "node": "WAHA Kirim Laporan Text Doc + Caption",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cron Renungan (05:00)": {
+      "main": [
+        [
+          {
+            "node": "Persiapan Renungan Pagi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cron Poster (17:00)": {
+      "main": [
+        [
+          {
+            "node": "Persiapan Poster Mingguan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persiapan Renungan Pagi": {
+      "main": [
+        [
+          {
+            "node": "Router Renungan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persiapan Poster Mingguan": {
+      "main": [
+        [
+          {
+            "node": "Router Renungan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router Renungan": {
+      "main": [
+        [
+          {
+            "node": "AI Gen Renungan (Auto)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cek Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cek Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "AI Gen Renungan (Auto)": {
+      "main": [
+        [
+          {
+            "node": "Cek Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cek Gambar": {
+      "main": [
+        [
+          {
+            "node": "WAHA Kirim Gambar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WAHA Kirim Teks Saja",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        []
+      ]
+    }
+  }
+}

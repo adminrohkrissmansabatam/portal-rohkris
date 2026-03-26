@@ -1,0 +1,142 @@
+{
+    "name": "ROHKRIS - WeCare Backend & WAHA Blast",
+    "nodes": [
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "rohkris-sql",
+          "options": {}
+        },
+        "id": "e45a1c0d-be6d-4f11-8a9d-111111111111",
+        "name": "Webhook WeCare SQL",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 1,
+        "position": [
+          200,
+          200
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "append",
+          "documentId": {
+            "__rl": true,
+            "value": "ENTER_YOUR_GOOGLE_SHEET_ID_HERE",
+            "mode": "id"
+          },
+          "sheetName": {
+            "__rl": true,
+            "value": "Sheet1",
+            "mode": "name"
+          },
+          "columns": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "Tanggal": "={{ $json.body.record.date }}",
+              "PJ Kelas": "={{ $json.body.record.submittedBy }}",
+              "Kelas": "={{ $json.body.record.class }}",
+              "Total Siswa": "={{ $json.body.record.presentIds.length + $json.body.record.absentIds.length }}",
+              "Hadir": "={{ $json.body.record.presentIds.length }}",
+              "Tidak Hadir": "={{ $json.body.record.absentIds.length }}"
+            }
+          },
+          "options": {}
+        },
+        "id": "e45a1c0d-be6d-4f11-8a9d-222222222222",
+        "name": "Database GSheets / SQL",
+        "type": "n8n-nodes-base.googleSheets",
+        "typeVersion": 4,
+        "position": [
+          420,
+          200
+        ]
+      },
+      {
+        "parameters": {
+          "httpMethod": "POST",
+          "path": "rohkris-pembina",
+          "options": {}
+        },
+        "id": "e45a1c0d-be6d-4f11-8a9d-333333333333",
+        "name": "Webhook WeCare WA PDF",
+        "type": "n8n-nodes-base.webhook",
+        "typeVersion": 1,
+        "position": [
+          200,
+          400
+        ]
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "http://103.187.146.40:3000/api/sendFile",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "sendBody": true,
+          "bodyParameters": {
+            "parameters": [
+              {
+                "name": "session",
+                "value": "default"
+              },
+              {
+                "name": "chatId",
+                "value": "={{ $json.body.targetPhone }}@c.us"
+              },
+              {
+                "name": "caption",
+                "value": "={{ $json.body.message }}"
+              },
+              {
+                "name": "file",
+                "value": "={{ $json.body.fileBase64 }}"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "id": "e45a1c0d-be6d-4f11-8a9d-444444444444",
+        "name": "WAHA Send PDF",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4,
+        "position": [
+          420,
+          400
+        ]
+      }
+    ],
+    "connections": {
+      "Webhook WeCare SQL": {
+        "main": [
+          [
+            {
+              "node": "Database GSheets / SQL",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Webhook WeCare WA PDF": {
+        "main": [
+          [
+            {
+              "node": "WAHA Send PDF",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1"
+    }
+  }

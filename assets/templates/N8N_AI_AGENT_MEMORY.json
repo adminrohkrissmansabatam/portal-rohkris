@@ -1,0 +1,121 @@
+{
+  "name": "ROHKRIS N8N AI Agent Chatbot (WhatsApp)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waha-events",
+        "options": {}
+      },
+      "id": "node-waha-webhook",
+      "name": "Webhook WAHA",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [ 0, 200 ],
+      "webhookId": "waha-events"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Kamu adalah Leviel AI, Asisten Virtual Resmi BPH Rohkris SMAN 1 Batam. Bertindaklah secara formal, berwibawa, dan sangat profesional layaknya AI Agent di lembaga resmi. Sapa menggunakan Syalom/GBU. DILARANG menggunakan gaya bahasa gaul yang labil, jangan bersikap moody. Setiap pengguna itu independen, JANGAN mencampuradukkan riwayat atau percakapan antar satau kontak dengan kontak lain.\n\nPengetahuan Utama Tersinkron:\n{{ $evaluateExpression($getWorkflowStaticData('global').verseConfig.knowledgeBaseText, $node[\"Webhook WAHA\"].json) }}"
+        }
+      },
+      "id": "node-ai-agent",
+      "name": "AI Agent (Leviel)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1,
+      "position": [ 400, 200 ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "temperature": 0.5
+        }
+      },
+      "id": "node-groq-model",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [ 400, 420 ],
+      "credentials": {
+        "groqApi": {
+          "id": "YOUR_GROQ_CREDENTIAL_ID",
+          "name": "Groq API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableName": "chat_memory",
+        "sessionId": "={{ $json.body.payload.from }}"
+      },
+      "id": "node-postgres-memory",
+      "name": "SQL Database Memory (Postgres/Supabase)",
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1,
+      "position": [ 560, 420 ]
+    },
+    {
+      "parameters": {},
+      "id": "node-window-memory",
+      "name": "Memori Internal N8N",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1,
+      "position": [ 720, 420 ]
+    },
+    {
+      "parameters": {
+        "requestMethod": "POST",
+        "url": "http://103.187.146.40:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "session", "value": "default" },
+            { "name": "chatId", "value": "={{ $('Webhook WAHA').item.json.body.payload.from }}" },
+            { "name": "text", "value": "={{ $json.output }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-waha-reply",
+      "name": "WAHA Balas Chat",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [ 800, 200 ]
+    }
+  ],
+  "connections": {
+    "Webhook WAHA": {
+      "main": [
+        [ { "node": "AI Agent (Leviel)", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [ { "node": "AI Agent (Leviel)", "type": "ai_languageModel", "index": 0 } ]
+      ]
+    },
+    "SQL Database Memory (Postgres/Supabase)": {
+      "ai_memory": [
+        [ { "node": "AI Agent (Leviel)", "type": "ai_memory", "index": 0 } ]
+      ]
+    },
+    "Memori Internal N8N": {
+      "ai_memory": [
+        [ { "node": "AI Agent (Leviel)", "type": "ai_memory", "index": 0 } ]
+      ]
+    },
+    "AI Agent (Leviel)": {
+      "main": [
+        [ { "node": "WAHA Balas Chat", "type": "main", "index": 0 } ]
+      ]
+    }
+  }
+}

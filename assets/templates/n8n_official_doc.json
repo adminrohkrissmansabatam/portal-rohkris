@@ -1,0 +1,134 @@
+{
+  "name": "Generator Surat Resmi (AI)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waha-surat-resmi",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "WAHA Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [100, 300],
+      "webhookId": "admin-surat-webhook"
+    },
+    {
+      "parameters": {
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_GROQ_API_KEY_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama3-70b-8192\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Kamu adalah Sekretaris Eksekutif Rohkris SMAN 1 Batam. Ubah pesan informal WhatsApp menjadi raw JSON (tanpa markdown). Variabel: DATE_TODAY, DOC_NUMBER (contoh: 045/ROHKRIS-SMANSA/2026), DOC_ATTACHMENT (-), DOC_SUBJECT (Hal), RECIPIENT_NAME, RECIPIENT_POSITION, DOC_BODY (Surat resmi pemerintah, gunakan EYD, paragraf), SIGNER_NAME, SIGNER_POSITION, SIGNER_ID. HANYA OUTPUT JSON.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{{ $json.body.message }}\"\n    }\n  ],\n  \"temperature\": 0.2\n}",
+        "options": {}
+      },
+      "name": "Groq Llama 3 (AI Sekretaris)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [350, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = JSON.parse($input.item.json.choices[0].message.content);\nreturn [aiResponse];"
+      },
+      "name": "Parse JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300]
+    },
+    {
+      "parameters": {
+        "operation": "htmlToPdf",
+        "html": "Silakan salin isi file C:\\Users\\Admin\\Documents\\WEBSITE ROHKRIS\\assets\\templates\\official_document_template.html ke sini dan ganti {{VARIABLE}} dengan data dari JSON."
+      },
+      "name": "Convert to PDF",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1,
+      "position": [850, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://YOUR_WAHA_URL:3000/api/sendFile",
+        "method": "POST",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chatId\": \"{{ $('WAHA Webhook').item.json.body.from }}\",\n  \"file\": {\n    \"mimetype\": \"application/pdf\",\n    \"filename\": \"Surat_Resmi.pdf\",\n    \"buffer\": \"{{ $binary.data }}\"\n  },\n  \"caption\": \"Berikut adalah Surat Resmi yang Anda instruksikan.\",\n  \"session\": \"default\"\n}",
+        "options": {}
+      },
+      "name": "WAHA Send PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1100, 300]
+    }
+  ],
+  "connections": {
+    "WAHA Webhook": {
+      "main": [
+        [
+          {
+            "node": "Groq Llama 3 (AI Sekretaris)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Llama 3 (AI Sekretaris)": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON": {
+      "main": [
+        [
+          {
+            "node": "Convert to PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to PDF": {
+      "main": [
+        [
+          {
+            "node": "WAHA Send PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}

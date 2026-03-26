@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Surat Resmi Rohkris</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            margin: 0;
+            padding: 40px;
+            color: black;
+            line-height: 1.6;
+            background-color: white;
+        }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin: auto;
+            border: 1px solid #ddd;
+            padding: 40px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 4px double black;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .logo-left {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 90px;
+        }
+        .logo-right {
+            position: absolute;
+            right: 0;
+            top: 0;
+            height: 90px;
+        }
+        .header-text {
+            text-align: center;
+        }
+        .header-text h1 {
+            margin: 0;
+            font-size: 16pt;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .header-text h2 {
+            margin: 0;
+            font-size: 14pt;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .header-text h3 {
+            margin: 0;
+            font-size: 16pt;
+            text-transform: uppercase;
+            color: #b71c1c; /* Crimson like the ROHKRIS logo */
+            font-weight: bold;
+        }
+        .header-text p {
+            margin: 5px 0 0 0;
+            font-size: 10pt;
+            font-style: italic;
+        }
+        .doc-meta {
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        .doc-meta table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .doc-meta td {
+            vertical-align: top;
+            padding: 2px 0;
+        }
+        .date {
+            text-align: right;
+            margin-bottom: 10px;
+            font-size: 12pt;
+        }
+        .recipient {
+            margin-bottom: 30px;
+            font-size: 12pt;
+        }
+        .body-content {
+            margin-top: 20px;
+            text-align: justify;
+            font-size: 12pt;
+        }
+        .body-content p {
+            text-indent: 40px;
+            margin-bottom: 15px;
+        }
+        .closing {
+            margin-top: 40px;
+            float: right;
+            width: 300px;
+            text-align: center;
+            font-size: 12pt;
+        }
+        .signature-space {
+            height: 80px;
+        }
+        .footer {
+            clear: both;
+            margin-top: 50px;
+            border-top: 1px solid #ccc;
+            padding-top: 10px;
+            font-size: 8pt;
+            text-align: center;
+            color: #666;
+        }
+        .formal-bold {
+            font-weight: bold;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <img src="../images/logo-smansa.png" alt="Logo SMAN 1" class="logo-left">
+            <div class="header-text">
+                <h1>Pemerintah Provinsi Kepulauan Riau</h1>
+                <h2>Dinas Pendidikan</h2>
+                <h2>Sekolah Menengah Atas Negeri 1 Batam</h2>
+                <h3>Rohani Kristen (Rohkris)</h3>
+                <p>Jl. Sei Ladi - Sekupang, Batam, Kepulauan Riau 29424</p>
+                <p>Email: rohkris.smansabatam@gmail.com | Website: rohkris-smansa-batam.sch.id</p>
+            </div>
+            <img src="../images/logo-rohkris.png" alt="Logo Rohkris" class="logo-right">
+        </div>
+
+        <!-- Date -->
+        <div class="date">
+            Batam, {{DATE_TODAY}}
+        </div>
+
+        <!-- Document Metadata -->
+        <div class="doc-meta">
+            <table>
+                <tr>
+                    <td width="80">Nomor</td>
+                    <td width="10">:</td>
+                    <td>{{DOC_NUMBER}}</td>
+                </tr>
+                <tr>
+                    <td>Lampiran</td>
+                    <td>:</td>
+                    <td>{{DOC_ATTACHMENT}}</td>
+                </tr>
+                <tr>
+                    <td>Hal</td>
+                    <td>:</td>
+                    <td><strong>{{DOC_SUBJECT}}</strong></td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Recipient -->
+        <div class="recipient">
+            Yth. {{RECIPIENT_NAME}}<br>
+            {{RECIPIENT_POSITION}}<br>
+            di Tempat
+        </div>
+
+        <!-- Body -->
+        <div class="body-content">
+            <p>Shalom / Salam Sejahtera,</p>
+            
+            {{DOC_BODY}}
+
+            <p>Demikian surat ini kami sampaikan. Atas perhatian dan kerjasamanya, kami ucapkan terima kasih. Tuhan Yesus memberkati.</p>
+        </div>
+
+        <!-- Closing & Signature -->
+        <div class="closing">
+            <p>{{SIGNER_POSITION}},</p>
+            <div class="signature-space">
+                <!-- Signature Image could be placed here: <img src="signature.png" style="height: 60px;"> -->
+            </div>
+            <p><span class="formal-bold">{{SIGNER_NAME}}</span><br>
+            NIS/NIP. {{SIGNER_ID}}</p>
+        </div>
+
+    </div>
+</body>
+</html>
